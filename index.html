@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>360 Ghar — AI Property Search</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* Core palette: black + pink + green + brown */
+    --bg:           #0d0a0b;
+    --surface:      #150f10;
+    --card:         #1c1214;
+    --card-hover:   #231619;
+    --border:       rgba(255,255,255,0.07);
+
+    /* Accent colours */
+    --pink:         #e8567a;
+    --pink-soft:    #f0a0b4;
+    --pink-dim:     rgba(232,86,122,0.12);
+    --pink-border:  rgba(232,86,122,0.28);
+
+    --green:        #4a9e6b;
+    --green-soft:   #6dbb8a;
+    --green-dim:    rgba(74,158,107,0.12);
+    --green-border: rgba(74,158,107,0.3);
+
+    --brown:        #a0704a;
+    --brown-soft:   #c49070;
+    --brown-dim:    rgba(160,112,74,0.12);
+    --brown-border: rgba(160,112,74,0.28);
+
+    --cream:        #f5ede8;
+    --text:         #f0e8ea;
+    --muted:        #8a7275;
+    --muted2:       #6a5558;
+
+    /* Gradients */
+    --grad-hero: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(232,86,122,0.18) 0%, transparent 60%),
+                 radial-gradient(ellipse 50% 40% at 80% 80%, rgba(74,158,107,0.10) 0%, transparent 50%),
+                 #0d0a0b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE TEXTURE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    background-size: 180px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    padding: 22px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,10,11,0.88);
+    backdrop-filter: blur(24px);
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .logo-wrap { display: flex; flex-direction: column; }
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .logo span { color: var(--pink); font-style: italic; }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'DM Sans';
+    font-weight: 300;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+  .header-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge-ai {
+    background: linear-gradient(135deg, var(--pink), #c03860);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 20px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-family: 'DM Sans';
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: var(--grad-hero);
+    padding: 70px 48px 50px;
+    max-width: 920px;
+    margin: 0 auto;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-eyebrow {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--pink-soft);
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(46px, 6vw, 80px);
+    font-weight: 700;
+    line-height: 1.05;
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+  .hero-title em {
+    color: var(--pink);
+    font-style: italic;
+  }
+  .hero-title .accent-green {
+    color: var(--green-soft);
+    font-style: italic;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 300;
+    margin-bottom: 40px;
+    font-family: 'DM Sans';
+  }
+
+  /* ─── API KEY BANNER ─── */
+  .api-key-banner {
+    background: var(--brown-dim);
+    border: 1px solid var(--brown-border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    max-width: 740px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .api-key-label { font-size: 13px; color: var(--brown-soft); white-space: nowrap; font-family: 'DM Sans'; }
+  .api-key-input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-key-input:focus { border-color: var(--brown); }
+  .api-key-save {
+    background: var(--brown);
+    color: var(--cream);
+    border: none;
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .api-key-save:hover { background: var(--brown-soft); }
+  .api-key-note { font-size: 11px; color: var(--muted2); flex-basis: 100%; font-family: 'DM Sans'; }
+
+  /* ─── SEARCH BOX ─── */
+  .search-wrap {
+    position: relative;
+    max-width: 740px;
+    margin: 0 auto 18px;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 140px 22px 26px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    resize: none;
+    min-height: 72px;
+    line-height: 1.5;
+    letter-spacing: 0.2px;
+  }
+  .search-input::placeholder { color: var(--muted2); font-style: italic; }
+  .search-input:focus { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(232,86,122,0.08); }
+
+  .search-actions {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-voice {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .btn-voice:hover { border-color: var(--pink); color: var(--pink); }
+  .btn-voice.listening {
+    background: var(--pink-dim);
+    border-color: var(--pink);
+    color: var(--pink);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,86,122,0.4)} 50%{box-shadow:0 0 0 10px rgba(232,86,122,0)} }
+
+  .btn-search {
+    background: linear-gradient(135deg, var(--pink), #c03860);
+    color: white;
+    border: none;
+    padding: 0 22px;
+    height: 42px;
+    border-radius: 12px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .btn-search:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(232,86,122,0.3); }
+  .btn-search:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ─── EXAMPLE PILLS ─── */
+  .example-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 740px;
+    margin: 0 auto;
+  }
+  .pill {
+    background: var(--pink-dim);
+    border: 1px solid var(--pink-border);
+    color: var(--pink-soft);
+    font-size: 12px;
+    font-family: 'DM Sans';
+    padding: 7px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill:hover { background: rgba(232,86,122,0.22); color: var(--pink); }
+
+  .voice-indicator {
+    text-align: center;
+    padding: 10px;
+    color: var(--pink);
+    font-size: 14px;
+    font-family: 'DM Sans';
+    animation: pulse-text 1s infinite;
+  }
+  @keyframes pulse-text { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ─── PARSED FILTERS BAR ─── */
+  .parsed-bar {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    padding: 0 48px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .parsed-label { color: var(--muted); font-size: 12px; font-weight: 500; margin-right: 4px; font-family:'DM Sans'; }
+  .filter-chip {
+    background: var(--green-dim);
+    border: 1px solid var(--green-border);
+    color: var(--green-soft);
+    font-size: 12px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-family: 'DM Sans';
+  }
+
+  /* ─── RESULTS SECTION ─── */
+  .results-section {
+    max-width: 1100px;
+    margin: 24px auto 0;
+    padding: 0 48px 100px;
+    position: relative;
+    z-index: 1;
+  }
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .results-count {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .results-count strong { color: var(--text); }
+  .compare-hint { font-size: 13px; color: var(--green-soft); font-family: 'DM Sans'; }
+
+  /* ─── COMPARE BAR ─── */
+  .compare-bar {
+    background: var(--green-dim);
+    border: 1px solid var(--green-border);
+    border-radius: 14px;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .compare-bar-text { color: var(--green-soft); font-size: 14px; font-weight: 500; font-family: 'DM Sans'; }
+  .btn-compare-now {
+    background: var(--green);
+    color: white;
+    border: none;
+    padding: 9px 22px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-compare-now:hover { background: var(--green-soft); }
+  .btn-clear-compare {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s;
+  }
+  .btn-clear-compare:hover { border-color: var(--muted); }
+
+  /* ─── GRID ─── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 22px;
+  }
+
+  /* ─── PROPERTY CARD ─── */
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 22px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.22,1,0.36,1);
+    position: relative;
+    animation: fadeUp 0.5s ease both;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  .card:hover {
+    background: var(--card-hover);
+    border-color: var(--pink-border);
+    transform: translateY(-6px);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.5), 0 0 0 1px var(--pink-border);
+  }
+  .card.compare-selected {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(74,158,107,0.3);
+  }
+
+  .card-thumb {
+    height: 190px;
+    position: relative;
+    overflow: hidden;
+  }
+  .thumb-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px;
+    position: relative;
+  }
+  .thumb-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,0.7));
+  }
+  /* decorative diagonal line */
+  .thumb-inner::after {
+    content: '';
+    position: absolute;
+    top: -20px; left: -20px;
+    width: 200%; height: 200%;
+    background: repeating-linear-gradient(
+      45deg, transparent, transparent 30px,
+      rgba(255,255,255,0.015) 30px, rgba(255,255,255,0.015) 31px
+    );
+    pointer-events: none;
+  }
+
+  .badge-360 {
+    position: absolute;
+    top: 14px; left: 14px;
+    background: rgba(13,10,11,0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--cream);
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'DM Sans';
+    padding: 4px 11px;
+    border-radius: 8px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .badge-match {
+    position: absolute;
+    bottom: 14px; left: 14px; right: 14px;
+    background: linear-gradient(135deg, rgba(232,86,122,0.92), rgba(192,56,96,0.92));
+    backdrop-filter: blur(8px);
+    color: white;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: 'DM Sans';
+    padding: 7px 13px;
+    border-radius: 10px;
+    line-height: 1.4;
+  }
+  .checkbox-compare {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 30px; height: 30px;
+    background: rgba(13,10,11,0.65);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+    z-index: 5;
+    cursor: pointer;
+  }
+  .checkbox-compare.checked { background: var(--green); border-color: var(--green); color: white; }
+  .checkbox-compare:not(.checked):hover { border-color: var(--green-soft); }
+
+  .card-body { padding: 18px 18px 16px; }
+  .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    letter-spacing: 0.3px;
+  }
+  .card-loc { color: var(--muted); font-size: 13px; margin-bottom: 14px; font-family: 'DM Sans'; }
+  .card-meta { display: flex; justify-content: space-between; align-items: flex-end; }
+  .card-price {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--pink);
+    font-family: 'Cormorant Garamond', serif;
+    letter-spacing: 0.5px;
+  }
+  .card-price-sub { font-size: 11px; color: var(--muted2); font-family: 'DM Sans'; }
+  .card-area { text-align: right; color: var(--muted); font-size: 13px; font-family: 'DM Sans'; }
+  .card-area strong { color: var(--text); display: block; font-size: 14px; font-weight: 600; }
+  .card-tags {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .tag {
+    background: var(--brown-dim);
+    border: 1px solid var(--brown-border);
+    color: var(--brown-soft);
+    font-size: 11px;
+    padding: 3px 11px;
+    border-radius: 20px;
+    font-family: 'DM Sans';
+  }
+
+  /* ─── PROPERTY MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.82);
+    backdrop-filter: blur(10px);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    max-width: 580px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.32s cubic-bezier(0.22,1,0.36,1);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  @keyframes slideUp { from{opacity:0;transform:translateY(36px)} to{opacity:1;transform:translateY(0)} }
+
+  .modal-thumb {
+    height: 230px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px;
+    border-radius: 26px 26px 0 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .modal-thumb::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.6));
+  }
+  .modal-close {
+    position: absolute; top: 18px; right: 18px;
+    background: rgba(13,10,11,0.6);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--cream);
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(232,86,122,0.3); }
+  .badge-360-modal {
+    position: absolute; top: 18px; left: 18px; z-index: 10;
+    background: rgba(13,10,11,0.7);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--cream);
+    font-size: 10px; font-weight: 600; font-family: 'DM Sans';
+    padding: 4px 12px; border-radius: 8px;
+    letter-spacing: 0.8px; text-transform: uppercase;
+  }
+
+  .modal-body { padding: 26px; }
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 30px; font-weight: 700;
+    margin-bottom: 5px;
+    letter-spacing: 0.3px;
+  }
+  .modal-loc { color: var(--muted); font-size: 14px; margin-bottom: 22px; font-family: 'DM Sans'; }
+  .modal-stats {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px; margin-bottom: 22px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 20px; font-weight: 700;
+    color: var(--pink);
+    font-family: 'Cormorant Garamond', serif;
+    letter-spacing: 0.3px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'DM Sans'; }
+
+  /* AI Summary */
+  .ai-summary-box {
+    background: linear-gradient(135deg, var(--pink-dim), var(--brown-dim));
+    border: 1px solid var(--pink-border);
+    border-radius: 16px; padding: 18px; margin-bottom: 18px;
+  }
+  .ai-summary-label {
+    font-size: 11px; font-weight: 600;
+    color: var(--pink-soft);
+    text-transform: uppercase; letter-spacing: 1.2px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Sans';
+  }
+  .ai-summary-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--cream);
+    font-weight: 400;
+    font-style: italic;
+  }
+  .ai-spinner {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 13px; font-family: 'DM Sans';
+  }
+  .spinner {
+    width: 17px; height: 17px;
+    border: 2px solid var(--border);
+    border-top-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .modal-amenities { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+
+  /* ─── COMPARE MODAL ─── */
+  .compare-modal { max-width: 880px; }
+  .compare-modal-header {
+    padding: 24px 26px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .compare-modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px; font-weight: 700;
+  }
+  .compare-grid {
+    padding: 0 26px 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .compare-col {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 18px;
+    transition: border-color 0.2s;
+  }
+  .compare-col.is-winner { border-color: var(--green); }
+  .compare-thumb {
+    height: 130px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; margin-bottom: 14px;
+    overflow: hidden; position: relative;
+  }
+  .winner-badge {
+    background: linear-gradient(135deg, var(--green), var(--green-soft));
+    color: white; font-size: 11px; font-weight: 700;
+    padding: 4px 14px; border-radius: 20px;
+    display: inline-block; margin-bottom: 10px;
+    font-family: 'DM Sans'; letter-spacing: 0.5px;
+  }
+  .compare-col-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; font-weight: 700; margin-bottom: 3px;
+  }
+  .compare-col-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; font-family: 'DM Sans'; }
+  .compare-wins-label { font-size: 12px; color: var(--muted2); margin-bottom: 14px; font-family: 'DM Sans'; }
+
+  .compare-row {
+    display: flex; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-family: 'DM Sans';
+  }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row-label { color: var(--muted2); }
+  .compare-row-val { font-weight: 600; color: var(--text); }
+  .compare-row-val.win { color: var(--green-soft); }
+
+  /* ─── LOADING / EMPTY ─── */
+  .loading-state {
+    text-align: center; padding: 80px 20px; color: var(--muted);
+    font-family: 'Cormorant Garamond', serif; font-size: 20px;
+  }
+  .big-spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+  }
+  .empty-state { text-align: center; padding: 80px 20px; }
+  .empty-icon { font-size: 52px; margin-bottom: 16px; }
+  .empty-text {
+    color: var(--muted);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; font-weight: 400; font-style: italic;
+  }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, var(--pink), var(--brown));
+    margin: 0 auto 40px;
+    border-radius: 2px;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 680px) {
+    .header { padding: 16px 20px; }
+    .hero { padding: 44px 20px 28px; }
+    .results-section { padding: 0 20px 60px; }
+    .parsed-bar { padding: 0 20px; }
+    .grid { grid-template-columns: 1fr; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .modal-stats { grid-template-columns: repeat(2,1fr); }
+    .compare-modal-header { padding: 20px 20px 0; }
+    .compare-grid { padding: 0 20px 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- React 18 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+<script>
+const { useState, useEffect, useRef, useCallback } = React;
+const e = React.createElement;
+
+/* ══════════════════════════════════════════
+   MOCK PROPERTY DATA — 12 Gurgaon listings
+══════════════════════════════════════════ */
+const PROPERTIES = [
+  { id:1,  bhk:'2BHK', area:1150, sector:'Sector 50',        price:74,   priceLabel:'₹74 Lakhs',  amenities:['School Nearby','Metro Access','Park View','Power Backup'], sunlight:'High',   floor:7,  parking:true,  gym:true,  pool:false, emoji:'🏢', tags:['DPS Nearby','Good Sunlight','Gated Society'] },
+  { id:2,  bhk:'3BHK', area:1680, sector:'Sector 57',        price:110,  priceLabel:'₹1.1 Cr',    amenities:['Clubhouse','Swimming Pool','Gym','24x7 Security'],           sunlight:'Medium', floor:12, parking:true,  gym:true,  pool:true,  emoji:'🏙️', tags:['Premium Society','City View','Pet Friendly'] },
+  { id:3,  bhk:'2BHK', area:1050, sector:'Sector 45',        price:68,   priceLabel:'₹68 Lakhs',  amenities:['Near Market','School Nearby','Park View'],                   sunlight:'High',   floor:4,  parking:true,  gym:false, pool:false, emoji:'🌇', tags:['Vastu Compliant','Corner Unit','All-day Sunlight'] },
+  { id:4,  bhk:'4BHK', area:2400, sector:'Golf Course Road', price:280,  priceLabel:'₹2.8 Cr',    amenities:['Terrace Garden','Private Pool','Smart Home','Concierge'],    sunlight:'High',   floor:18, parking:true,  gym:true,  pool:true,  emoji:'🏰', tags:['Luxury','Golf View','Smart Home'] },
+  { id:5,  bhk:'1BHK', area:620,  sector:'Sector 49',        price:38,   priceLabel:'₹38 Lakhs',  amenities:['Metro Walkable','Power Backup','CCTV'],                      sunlight:'Medium', floor:3,  parking:false, gym:false, pool:false, emoji:'🏠', tags:['Affordable','Metro Connect','Low Maintenance'] },
+  { id:6,  bhk:'3BHK', area:1520, sector:'Sector 56',        price:92,   priceLabel:'₹92 Lakhs',  amenities:['School Zone','Library','Green Belt','Gym'],                  sunlight:'High',   floor:6,  parking:true,  gym:true,  pool:false, emoji:'🌳', tags:['School Zone','Quiet Locality','Park Adjacent'] },
+  { id:7,  bhk:'2BHK', area:1200, sector:'Sector 43',        price:79,   priceLabel:'₹79 Lakhs',  amenities:['Cyber City Proximity','Gym','Cafeteria','EV Charging'],      sunlight:'Medium', floor:9,  parking:true,  gym:true,  pool:false, emoji:'🏗️', tags:['WFH Ready','EV Friendly','Corp Hub'] },
+  { id:8,  bhk:'3BHK', area:1850, sector:'DLF Phase 4',      price:165,  priceLabel:'₹1.65 Cr',   amenities:['Swimming Pool','Tennis Court','Kids Play Area','Garden'],    sunlight:'High',   floor:5,  parking:true,  gym:true,  pool:true,  emoji:'🌴', tags:['Premium','Family Friendly','Sports Facilities'] },
+  { id:9,  bhk:'2BHK', area:980,  sector:'Sector 67',        price:58,   priceLabel:'₹58 Lakhs',  amenities:['Near Expressway','Power Backup','Security'],                 sunlight:'Low',    floor:2,  parking:true,  gym:false, pool:false, emoji:'🏡', tags:['Budget Friendly','Expressway Access','Ready to Move'] },
+  { id:10, bhk:'5BHK', area:4200, sector:'Sohna Road',       price:450,  priceLabel:'₹4.5 Cr',    amenities:['Private Garden','Home Theatre','Modular Kitchen','Jacuzzi'],sunlight:'High',   floor:1,  parking:true,  gym:true,  pool:true,  emoji:'🏯', tags:['Ultra Luxury','Villa Style','Private Garden'] },
+  { id:11, bhk:'2BHK', area:1100, sector:'Sector 52',        price:71,   priceLabel:'₹71 Lakhs',  amenities:['Hospital Nearby','School Nearby','Park','Metro'],            sunlight:'High',   floor:8,  parking:true,  gym:true,  pool:false, emoji:'🌆', tags:['Healthcare Hub','Family Ideal','Metro Access'] },
+  { id:12, bhk:'3BHK', area:1750, sector:'Sector 54',        price:135,  priceLabel:'₹1.35 Cr',   amenities:['Golf View','Spa','Concierge','Valet'],                       sunlight:'High',   floor:15, parking:true,  gym:true,  pool:true,  emoji:'⛳', tags:['Golf Course View','Spa','Premium Amenities'] },
+];
+
+const EXAMPLES = [
+  '2BHK in Sector 50 under ₹80 lakhs, good sunlight, near school',
+  '3BHK with pool and gym, above ₹1 crore',
+  'Affordable 1BHK near metro, ready to move',
+  'Luxury 4BHK with garden, Golf Course Road',
+];
+
+/* ══════════════════════════════════════════
+   OPENROUTER API
+══════════════════════════════════════════ */
+async function callOpenRouter(apiKey, systemPrompt, userPrompt) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://360ghar.com',
+      'X-Title': '360 Ghar Property Search',
+    },
+    body: JSON.stringify({
+      model: 'google/gemma-3-27b-it:free',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user',   content: userPrompt   },
+      ],
+      temperature: 0.3,
+      max_tokens: 600,
+    }),
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message || 'API error');
+  return data.choices?.[0]?.message?.content || '';
+}
+
+/* ══════════════════════════════════════════
+   PARSE NATURAL LANGUAGE QUERY → FILTERS
+══════════════════════════════════════════ */
+async function parseQuery(apiKey, query) {
+  const system = `You are a real estate query parser for Gurgaon, India.
+Extract structured filters from natural language property search queries.
+Always respond with ONLY valid JSON — no markdown, no code fences, no explanation.
+JSON schema:
+{
+  "bhk": "1BHK"|"2BHK"|"3BHK"|"4BHK"|"5BHK"|null,
+  "maxPrice": number_in_lakhs_or_null,
+  "minPrice": number_in_lakhs_or_null,
+  "sectors": [list_of_sector_names_or_empty_array],
+  "amenities": [keywords_from: "pool","gym","school","metro","park","hospital","garden","gym","ev","security"],
+  "sunlight": "High"|"Medium"|"Low"|null,
+  "minArea": number_in_sqft_or_null,
+  "keywords": [other_preference_words]
+}
+Convert crores to lakhs (1 Cr = 100 L). Be liberal with sector name matching.`;
+
+  const raw = await callOpenRouter(apiKey, system, query);
+  try {
+    const clean = raw.replace(/```json|```/g,'').trim();
+    return JSON.parse(clean);
+  } catch {
+    return {};
+  }
+}
+
+/* ══════════════════════════════════════════
+   BASIC FALLBACK PARSER (no API key)
+══════════════════════════════════════════ */
+function basicParse(q) {
+  const ql = q.toLowerCase();
+  const bhkMatch = q.match(/(\d)\s*BHK/i);
+  const maxPriceL = q.match(/(?:under|below|upto|within|max)\s*[₹]?\s*(\d+(?:\.\d+)?)\s*(lakhs?|lakh|L|cr(?:ore)?s?)/i);
+  const maxPriceC = q.match(/[₹]?\s*(\d+(?:\.\d+)?)\s*(?:lakhs?|lakh|L|cr(?:ore)?s?)/i);
+  let maxPrice = null;
+  if (maxPriceL) {
+    const val = parseFloat(maxPriceL[1]);
+    maxPrice = maxPriceL[2].toLowerCase().startsWith('cr') ? val*100 : val;
+  } else if (maxPriceC) {
+    const val = parseFloat(maxPriceC[1]);
+    maxPrice = maxPriceC[2].toLowerCase().startsWith('cr') ? val*100 : val;
+  }
+  return {
+    bhk: bhkMatch ? bhkMatch[1]+'BHK' : null,
+    maxPrice,
+    minPrice: null,
+    amenities: ['school','metro','gym','pool','park','hospital','garden'].filter(a => ql.includes(a)),
+    sunlight: ql.includes('sunlight')||ql.includes('natural light') ? 'High' : null,
+    sectors: [],
+    keywords: ['luxury','premium','budget','affordable'].filter(k=>ql.includes(k)),
+  };
+}
+
+/* ══════════════════════════════════════════
+   FILTER + SCORE PROPERTIES
+══════════════════════════════════════════ */
+function filterAndScore(properties, filters, query) {
+  return properties.map(p => {
+    let score = 0;
+    let reasons = [];
+
+    if (filters.bhk && p.bhk === filters.bhk) { score += 30; reasons.push(`Exact ${filters.bhk} match`); }
+    else if (!filters.bhk) score += 8;
+
+    const priceLakhs = p.price;
+    if (filters.maxPrice && priceLakhs > filters.maxPrice) { score -= 60; }
+    else { score += 15; }
+    if (filters.minPrice && priceLakhs < filters.minPrice) score -= 20;
+
+    if (filters.sectors && filters.sectors.length > 0) {
+      const matched = filters.sectors.some(s =>
+        p.sector.toLowerCase().includes(s.toLowerCase().replace('sector','').trim())
+      );
+      if (matched) { score += 25; reasons.push(`In ${p.sector}`); }
+    }
+
+    (filters.amenities || []).forEach(a => {
+      const al = a.toLowerCase();
+      if (al.includes('school') && p.amenities.some(x=>x.toLowerCase().includes('school'))) { score+=15; reasons.push('Near school'); }
+      if (al.includes('metro')  && p.amenities.some(x=>x.toLowerCase().includes('metro')))  { score+=12; reasons.push('Metro access'); }
+      if ((al.includes('pool')||al.includes('swim')) && p.pool)  { score+=12; reasons.push('Swimming pool'); }
+      if (al.includes('gym')    && p.gym)                        { score+=8;  reasons.push('Gym available'); }
+      if (al.includes('park')   && p.amenities.some(x=>x.toLowerCase().includes('park')))   { score+=8;  reasons.push('Park nearby'); }
+      if (al.includes('hospital')&&p.amenities.some(x=>x.toLowerCase().includes('hospital'))){ score+=8; reasons.push('Hospital nearby'); }
+      if (al.includes('garden') && p.amenities.some(x=>x.toLowerCase().includes('garden'))) { score+=10; reasons.push('Garden'); }
+      if (al.includes('ev')     && p.amenities.some(x=>x.toLowerCase().includes('ev')))     { score+=6;  reasons.push('EV charging'); }
+    });
+
+    if (filters.sunlight === 'High'  && p.sunlight === 'High')  { score+=12; reasons.push('Great natural light'); }
+    if (filters.sunlight && filters.sunlight !== p.sunlight) score -= 5;
+
+    if (filters.minArea && p.area < filters.minArea) score -= 20;
+
+    (filters.keywords || []).forEach(k => {
+      const kl = k.toLowerCase();
+      if ((kl.includes('luxury')||kl.includes('premium')) && p.tags.some(t=>t.toLowerCase().includes('premium')||t.toLowerCase().includes('luxury'))) score+=15;
+      if ((kl.includes('budget')||kl.includes('affordable')) && p.price < 60) score+=10;
+    });
+
+    score += 5; // base score
+    const matchBadge = reasons.length > 0 ? reasons.slice(0,2).join(' · ') : p.tags[0];
+    return { ...p, score, matchBadge };
+  })
+  .filter(p => p.score > 0)
+  .sort((a,b) => b.score - a.score);
+}
+
+/* ══════════════════════════════════════════
+   AI PROPERTY SUMMARY
+══════════════════════════════════════════ */
+async function generateSummary(apiKey, property, query) {
+  const system = `You are a warm, knowledgeable real estate assistant for 360 Ghar — Gurgaon's premier AI-powered property platform.
+Write a personalised 2-3 sentence explanation of why a specific property matches the user's search query.
+Reference specific details from both the property and the original query.
+Be conversational, genuine, and enthusiastic. Do not use bullet points. Write in a refined editorial style.`;
+
+  const userMsg = `User searched for: "${query}"
+
+Property details:
+- ${property.bhk}, ${property.area} sq ft in ${property.sector}, Gurgaon
+- Price: ${property.priceLabel}
+- Floor: ${property.floor}
+- Sunlight: ${property.sunlight}
+- Amenities: ${property.amenities.join(', ')}
+- Notable tags: ${property.tags.join(', ')}
+
+Write a 2-3 sentence personalised match explanation.`;
+  return callOpenRouter(apiKey, system, userMsg);
+}
+
+/* ══════════════════════════════════════════
+   COMPONENT: API KEY BANNER
+══════════════════════════════════════════ */
+function ApiKeyBanner({ apiKey, setApiKey }) {
+  const [input, setInput] = useState(apiKey || '');
+  const saved = apiKey && apiKey.length > 10;
+  return e('div', { className: 'api-key-banner' },
+    e('span', { className: 'api-key-label' }, '🔑 OpenRouter API Key:'),
+    e('input', {
+      className: 'api-key-input',
+      type: 'password',
+      placeholder: 'sk-or-v1-... (get free key at openrouter.ai)',
+      value: input,
+      onChange: ev => setInput(ev.target.value),
+    }),
+    e('button', {
+      className: 'api-key-save',
+      onClick: () => { setApiKey(input.trim()); localStorage.setItem('or_key_360g', input.trim()); }
+    }, saved ? '✓ Saved' : 'Save'),
+    e('span', { className: 'api-key-note' },
+      'Free key · No credit card · Used only in your browser · 200 requests/day'
+    ),
+  );
+}
+
+/* ══════════════════════════════════════════
+   COMPONENT: PROPERTY CARD
+══════════════════════════════════════════ */
+function PropertyCard({ property, onClick, compareSelected, onToggleCompare, showCompare }) {
+  const hue = (property.id * 47) % 360;
+  const thumbBg = `linear-gradient(135deg, hsl(${hue},28%,11%), hsl(${(hue+60)%360},22%,17%))`;
+  return e('div', {
+    className: `card ${compareSelected ? 'compare-selected' : ''}`,
+    style: { animationDelay: `${(property.id % 6) * 70}ms` },
+    onClick: () => onClick(property),
+  },
+    // Thumbnail
+    e('div', { className: 'card-thumb' },
+      e('div', { className: 'thumb-inner', style: { background: thumbBg } }, property.emoji),
+      e('div', { className: 'thumb-overlay' }),
+      e('div', { className: 'badge-360' }, '360° View'),
+      property.matchBadge && e('div', { className: 'badge-match' }, '✦ ' + property.matchBadge),
+      showCompare && e('div', {
+        className: `checkbox-compare ${compareSelected ? 'checked' : ''}`,
+        onClick: ev => { ev.stopPropagation(); onToggleCompare(property); },
+        title: compareSelected ? 'Remove from comparison' : 'Add to comparison',
+      }, compareSelected ? '✓' : '+'),
+    ),
+    // Body
+    e('div', { className: 'card-body' },
+      e('div', { className: 'card-title' }, property.bhk),
+      e('div', { className: 'card-loc' }, '📍 ' + property.sector + ', Gurgaon'),
+      e('div', { className: 'card-meta' },
+        e('div', null,
+          e('div', { className: 'card-price' }, property.priceLabel),
+          e('div', { className: 'card-price-sub' }, 'onwards'),
+        ),
+        e('div', { className: 'card-area' },
+          e('strong', null, property.area.toLocaleString() + ' sq ft'),
+          'Floor ' + property.floor,
+        ),
+      ),
+      e('div', { className: 'card-tags' },
+        property.tags.map(t => e('span', { key:t, className:'tag' }, t)),
+      ),
+    ),
+  );
+}
+
+/* ══════════════════════════════════════════
+   COMPONENT: PROPERTY DETAIL MODAL
+══════════════════════════════════════════ */
+function PropertyModal({ property, onClose, query, apiKey }) {
+  const [summary, setSummary] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!property) return;
+    if (!query) { setSummary('Type a search query first to get AI-personalised match analysis.'); return; }
+    if (!apiKey) { setSummary('Add your OpenRouter API key above to get AI-generated property summaries.'); return; }
+    setLoading(true); setSummary(''); setError('');
+    generateSummary(apiKey, property, query)
+      .then(s => setSummary(s))
+      .catch(() => setError('Could not generate summary. Please check your API key.'))
+      .finally(() => setLoading(false));
+  }, [property?.id, query, apiKey]);
+
+  if (!property) return null;
+  const hue = (property.id * 47) % 360;
+  const thumbBg = `linear-gradient(135deg, hsl(${hue},28%,11%), hsl(${(hue+60)%360},22%,19%))`;
+
+  return e('div', { className:'modal-overlay', onClick:onClose },
+    e('div', { className:'modal', onClick: ev => ev.stopPropagation() },
+      e('div', { className:'modal-thumb', style:{ background: thumbBg } },
+        e('span', { style:{fontSize:'80px',zIndex:1,position:'relative'} }, property.emoji),
+        e('div', { className:'badge-360-modal' }, '360° View'),
+        e('button', { className:'modal-close', onClick:onClose }, '×'),
+      ),
+      e('div', { className:'modal-body' },
+        e('h2', { className:'modal-title' }, property.bhk + ' — ' + property.sector),
+        e('p',  { className:'modal-loc'   }, '📍 ' + property.sector + ', Gurgaon · Floor ' + property.floor),
+        e('div', { className:'modal-stats' },
+          e('div', { className:'stat-box' }, e('div',{className:'stat-val'}, property.priceLabel), e('div',{className:'stat-label'},'Price')),
+          e('div', { className:'stat-box' }, e('div',{className:'stat-val'}, property.area.toLocaleString()), e('div',{className:'stat-label'},'Sq Ft')),
+          e('div', { className:'stat-box' }, e('div',{className:'stat-val'}, property.sunlight), e('div',{className:'stat-label'},'Sunlight')),
+        ),
+        e('div', { className:'ai-summary-box' },
+          e('div', { className:'ai-summary-label' }, '✦  AI Match Analysis'),
+          loading
+            ? e('div', { className:'ai-spinner' }, e('div',{className:'spinner'}), 'Generating personalised analysis…')
+            : error
+              ? e('p', { style:{color:'var(--muted)',fontSize:'13px',fontFamily:"'DM Sans'"} }, error)
+              : e('p', { className:'ai-summary-text' }, summary),
+        ),
+        e('div', { className:'modal-amenities' },
+          property.amenities.map(a => e('span',{key:a,className:'filter-chip',style:{fontSize:'12px'}}, a)),
+        ),
+        e('div', { style:{marginTop:'18px',borderTop:'1px solid var(--border)',paddingTop:'18px'} },
+          e('p',{style:{fontSize:'12px',color:'var(--muted2)',fontFamily:"'DM Sans'"}},
+            '🎥 360° virtual walkthrough available on request'
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/* ══════════════════════════════════════════
+   COMPONENT: SIDE-BY-SIDE COMPARE MODAL
+══════════════════════════════════════════ */
+function CompareModal({ properties, onClose }) {
+  if (!properties || properties.length < 2) return null;
+  const [a, b] = properties;
+
+  const rows = [
+    { label:'BHK',      av: a.bhk,             bv: b.bhk },
+    { label:'Price',    av: a.priceLabel,       bv: b.priceLabel,       winA: a.price < b.price,    winB: b.price < a.price },
+    { label:'Area',     av: a.area+' sq ft',    bv: b.area+' sq ft',    winA: a.area > b.area,      winB: b.area > a.area },
+    { label:'Floor',    av: 'Floor '+a.floor,   bv: 'Floor '+b.floor,   winA: a.floor > b.floor,    winB: b.floor > a.floor },
+    { label:'Sunlight', av: a.sunlight,         bv: b.sunlight,         winA: a.sunlight==='High',  winB: b.sunlight==='High' },
+    { label:'Pool',     av: a.pool?'✓ Yes':'✗ No', bv: b.pool?'✓ Yes':'✗ No', winA: a.pool&&!b.pool, winB: b.pool&&!a.pool },
+    { label:'Gym',      av: a.gym ?'✓ Yes':'✗ No', bv: b.gym ?'✓ Yes':'✗ No', winA: a.gym &&!b.gym,  winB: b.gym &&!a.gym  },
+    { label:'Parking',  av: a.parking?'✓ Yes':'✗ No', bv: b.parking?'✓ Yes':'✗ No', winA: a.parking&&!b.parking, winB: b.parking&&!a.parking },
+  ];
+
+  const aWins = rows.filter(r => r.winA).length;
+  const bWins = rows.filter(r => r.winB).length;
+
+  return e('div', { className:'modal-overlay', onClick:onClose },
+    e('div', { className:'modal compare-modal', onClick: ev => ev.stopPropagation() },
+      e('div', { className:'compare-modal-header' },
+        e('h2', { className:'compare-modal-title' }, 'Property Comparison'),
+        e('button', { className:'modal-close', style:{position:'static'}, onClick:onClose }, '×'),
+      ),
+      e('div', { className:'compare-grid' },
+        [a, b].map((p, i) => {
+          const wins = i===0 ? aWins : bWins;
+          const isWinner = (i===0 && aWins > bWins) || (i===1 && bWins > aWins);
+          const hue = (p.id * 47) % 360;
+          return e('div', { key:p.id, className:`compare-col ${isWinner?'is-winner':''}` },
+            e('div', {
+              className:'compare-thumb',
+              style:{background:`linear-gradient(135deg,hsl(${hue},28%,11%),hsl(${(hue+60)%360},22%,18%))`}
+            }, p.emoji),
+            isWinner && e('span', { className:'winner-badge' }, '🏆 Better Value'),
+            e('div', { className:'compare-col-title' }, p.bhk + ' · ' + p.sector),
+            e('div', { className:'compare-col-sub'   }, p.priceLabel + ' · ' + p.area + ' sq ft'),
+            e('div', { className:'compare-wins-label' }, `Wins ${wins} of ${rows.length} categories`),
+            rows.map(r => e('div', { key:r.label, className:'compare-row' },
+              e('span', { className:'compare-row-label' }, r.label),
+              e('span', {
+                className:`compare-row-val ${(i===0&&r.winA)||(i===1&&r.winB) ? 'win' : ''}`,
+              }, i===0 ? r.av : r.bv),
+            )),
+          );
+        }),
+      ),
+    ),
+  );
+}
+
+/* ══════════════════════════════════════════
+   ROOT APP
+══════════════════════════════════════════ */
+function App() {
+  const [query,           setQuery]           = useState('');
+  const [apiKey,          setApiKey]          = useState(() => localStorage.getItem('or_key_360g') || '');
+  const [results,         setResults]         = useState([]);
+  const [filters,         setFilters]         = useState(null);
+  const [loading,         setLoading]         = useState(false);
+  const [hasSearched,     setHasSearched]     = useState(false);
+  const [selectedProp,    setSelectedProp]    = useState(null);
+  const [compareList,     setCompareList]     = useState([]);
+  const [showCompareModal,setShowCompareModal]= useState(false);
+  const [listening,       setListening]       = useState(false);
+  const recogRef = useRef(null);
+
+  /* ── SEARCH HANDLER ── */
+  const handleSearch = useCallback(async (q = query) => {
+    if (!q.trim()) return;
+    setLoading(true); setHasSearched(true); setFilters(null); setResults([]);
+    try {
+      let parsed = {};
+      if (apiKey && apiKey.length > 10) {
+        parsed = await parseQuery(apiKey, q);
+      } else {
+        parsed = basicParse(q);
+      }
+      setFilters(parsed);
+      const res = filterAndScore(PROPERTIES, parsed, q);
+      setResults(res.length ? res : PROPERTIES.map(p => ({...p, score:1, matchBadge:p.tags[0]})));
+    } catch {
+      const parsed = basicParse(q);
+      setFilters(parsed);
+      setResults(filterAndScore(PROPERTIES, parsed, q));
+    } finally {
+      setLoading(false);
+    }
+  }, [query, apiKey]);
+
+  /* ── VOICE SEARCH ── */
+  const handleVoice = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Voice search needs Chrome or Edge. Please try those browsers!'); return; }
+    if (listening) { recogRef.current?.stop(); setListening(false); return; }
+    const r = new SR();
+    r.lang = 'en-IN'; r.continuous = false; r.interimResults = true;
+    r.onstart  = () => setListening(true);
+    r.onresult = ev => {
+      const t = Array.from(ev.results).map(r=>r[0].transcript).join('');
+      setQuery(t);
+      if (ev.results[ev.results.length-1].isFinal) {
+        setListening(false);
+        setTimeout(() => handleSearch(t), 300);
+      }
+    };
+    r.onerror = () => setListening(false);
+    r.onend   = () => setListening(false);
+    recogRef.current = r;
+    r.start();
+  };
+
+  /* ── COMPARE TOGGLE ── */
+  const toggleCompare = (prop) => {
+    setCompareList(prev => {
+      if (prev.find(p=>p.id===prop.id)) return prev.filter(p=>p.id!==prop.id);
+      if (prev.length >= 2) return [prev[1], prop];
+      return [...prev, prop];
+    });
+  };
+
+  /* ── FILTER CHIPS ── */
+  const filterChips = filters ? Object.entries(filters).flatMap(([k,v]) => {
+    if (!v || (Array.isArray(v) && !v.length)) return [];
+    if (k==='bhk')      return [`BHK: ${v}`];
+    if (k==='maxPrice') return [`Under ₹${v}L`];
+    if (k==='minPrice') return [`Above ₹${v}L`];
+    if (k==='sunlight') return [`Sunlight: ${v}`];
+    if (k==='sectors'  && v.length) return v.map(s=>`Area: ${s}`);
+    if (k==='amenities'&& v.length) return v.map(a=>a[0].toUpperCase()+a.slice(1));
+    if (k==='minArea')  return [`Min ${v} sqft`];
+    return [];
+  }) : [];
+
+  /* ── RENDER ── */
+  return e('div', null,
+    /* HEADER */
+    e('header', { className:'header' },
+      e('div', { className:'logo-wrap' },
+        e('div', { className:'logo' }, '360', e('span',null,'Ghar')),
+        e('div', { className:'logo-sub' }, 'AI & VR Real Estate · Gurgaon'),
+      ),
+      e('div', { className:'header-badge' },
+        e('span', { className:'badge-ai' }, '✦ AI Powered'),
+      ),
+    ),
+
+    /* HERO */
+    e('section', { className:'hero' },
+      e('p', { className:'hero-eyebrow' }, 'India\'s Smartest Property Platform'),
+      e('h1', { className:'hero-title' },
+        'Find your ', e('em', null, 'perfect'), ' home',
+        e('br', null),
+        'in ', e('span', { className:'accent-green' }, 'Gurgaon')
+      ),
+      e('div', { className:'divider' }),
+      e('p', { className:'hero-sub' }, 'Describe what you\'re looking for — our AI understands exactly what you need'),
+      e(ApiKeyBanner, { apiKey, setApiKey }),
+      e('div', { className:'search-wrap' },
+        e('textarea', {
+          className:'search-input',
+          placeholder:'2BHK in Sector 50 under ₹80 lakhs, good sunlight, near a school…',
+          value: query,
+          onChange: ev => setQuery(ev.target.value),
+          onKeyDown: ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); handleSearch(); } },
+          rows: 2,
+        }),
+        e('div', { className:'search-actions' },
+          e('button', {
+            className: `btn-voice ${listening?'listening':''}`,
+            onClick: handleVoice,
+            title: listening ? 'Stop listening' : 'Voice search',
+          }, listening ? '🔴' : '🎙️'),
+          e('button', {
+            className:'btn-search',
+            onClick: () => handleSearch(),
+            disabled: loading || !query.trim(),
+          }, loading ? 'Searching…' : '✦ Search'),
+        ),
+      ),
+      listening && e('div', { className:'voice-indicator' }, '🎙️ Listening… Speak now in English or Hindi'),
+      e('div', { className:'example-pills' },
+        EXAMPLES.map(ex => e('button', {
+          key: ex,
+          className:'pill',
+          onClick: () => { setQuery(ex); handleSearch(ex); },
+        }, ex.length > 52 ? ex.slice(0,52)+'…' : ex)),
+      ),
+    ),
+
+    /* PARSED FILTER CHIPS */
+    filterChips.length > 0 && e('div', { className:'parsed-bar' },
+      e('span', { className:'parsed-label' }, 'AI parsed filters:'),
+      filterChips.map(c => e('span', { key:c, className:'filter-chip' }, c)),
+    ),
+
+    /* RESULTS */
+    hasSearched && e('section', { className:'results-section' },
+      !loading && e('div', { className:'results-header' },
+        e('div', { className:'results-count' },
+          e('strong', null, results.length), ' properties found'
+        ),
+        compareList.length > 0 && e('span', { className:'compare-hint' },
+          compareList.length === 1 ? '⚡ Select 1 more to compare' : '⚡ 2 properties selected'
+        ),
+      ),
+
+      /* Compare action bar */
+      compareList.length === 2 && e('div', { className:'compare-bar' },
+        e('span', { className:'compare-bar-text' },
+          `Comparing: ${compareList[0].bhk} ${compareList[0].sector} vs ${compareList[1].bhk} ${compareList[1].sector}`
+        ),
+        e('div', { style:{display:'flex',gap:'8px'} },
+          e('button', { className:'btn-compare-now', onClick:()=>setShowCompareModal(true) }, 'Compare Now →'),
+          e('button', { className:'btn-clear-compare', onClick:()=>setCompareList([]) }, 'Clear'),
+        ),
+      ),
+
+      loading
+        ? e('div', { className:'loading-state' },
+            e('div', { className:'big-spinner' }),
+            'AI is reading your query…'
+          )
+        : results.length === 0
+          ? e('div', { className:'empty-state' },
+              e('div', { className:'empty-icon' }, '🔍'),
+              e('p', { className:'empty-text' }, 'No properties matched. Try broadening your search.'),
+            )
+          : e('div', { className:'grid' },
+              results.map(p => e(PropertyCard, {
+                key: p.id,
+                property: p,
+                onClick: setSelectedProp,
+                compareSelected: !!compareList.find(c=>c.id===p.id),
+                onToggleCompare: toggleCompare,
+                showCompare: hasSearched,
+              })),
+            ),
+    ),
+
+    /* Modals */
+    selectedProp && e(PropertyModal, {
+      property: selectedProp,
+      onClose: () => setSelectedProp(null),
+      query, apiKey,
+    }),
+    showCompareModal && e(CompareModal, {
+      properties: compareList,
+      onClose: () => setShowCompareModal(false),
+    }),
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(e(App));
+</script>
+</body>
+</html>
