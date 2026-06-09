@@ -14,8 +14,13 @@ The application allows users to search for properties using natural language que
 
 
 
-The query is processed using an LLM through OpenRouter to extract structured filters and return matching properties from a mock dataset. Users can then view AI-generated explanations describing why a particular property matches their requirements.
+## LLM Prompt Design and Model Selection
 
+For query parsing, I structured the prompt to act as a real-estate query parser and return only valid JSON with predefined fields such as BHK, budget, sector, amenities, sunlight preference, and minimum area. This ensured that the output could be directly used for filtering properties without additional processing.
+
+Initially, I experimented with free-form responses and less restrictive prompts. However, the model often returned explanations alongside the extracted filters, making parsing unreliable and inconsistent. Restricting the output to a fixed JSON schema significantly improved accuracy and robustness.
+
+I selected `meta-llama/llama-3-8b-instruct:free` through OpenRouter because it provides strong instruction-following capabilities, reliable structured JSON generation, fast response times, and free access. These characteristics made it suitable for both query parsing and generating personalized property summaries.
 
 
 
