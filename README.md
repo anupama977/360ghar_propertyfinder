@@ -1,4 +1,4 @@
-\# 360 Ghar AI Property Search
+# 360 Ghar AI Property Search
 
 
 
@@ -10,7 +10,7 @@ The application allows users to search for properties using natural language que
 
 
 
-> "2BHK in Sector 50 Gurgaon under 80 lakhs, near a school with good sunlight"
+ "2BHK in Sector 50 Gurgaon under 80 lakhs, near a school with good sunlight"
 
 
 
@@ -18,129 +18,83 @@ The query is processed using an LLM through OpenRouter to extract structured fil
 
 
 
-\---
+
+
+## Features
 
 
 
-\## Features
+### Natural Language Property Search
 
 
 
-\### Natural Language Property Search
+* Accepts conversational property search queries.
+
+* Uses OpenRouter to convert user intent into structured filters.
+
+* Filters properties based on budget, location, BHK type, amenities, and preferences.
 
 
 
-\* Accepts conversational property search queries.
-
-\* Uses OpenRouter to convert user intent into structured filters.
-
-\* Filters properties based on budget, location, BHK type, amenities, and preferences.
+### AI-Powered Match Analysis
 
 
 
-\### AI-Powered Match Analysis
+* Generates personalized property explanations.
+
+* Explains why a property is a good fit for the user's search requirements.
 
 
 
-\* Generates personalized property explanations.
+### Property Comparison
 
-\* Explains why a property is a good fit for the user's search requirements.
+* Compare selected properties side-by-side.
 
+* Highlights differences in price, area, amenities, and other key attributes.
 
-
-\### Property Comparison
-
-
-
-\* Compare selected properties side-by-side.
-
-\* Highlights differences in price, area, amenities, and other key attributes.
+### Modern Responsive UI
 
 
 
-\### Modern Responsive UI
+* Clean and user-friendly interface.
 
-
-
-\* Clean and user-friendly interface.
-
-\* Interactive property cards and modal views.
+* Interactive property cards and modal views.
 
 * Contains voice based search as well.
 
 
 
-\## Tech Stack
+## Tech Stack
 
+* React
 
+* Vite
 
-\* React
+* JavaScript (ES6+)
 
-\* Vite
+* OpenRouter API
 
-\* JavaScript (ES6+)
+* CSS
 
-\* OpenRouter API
+## OpenRouter Model Choice
 
-\* CSS
-
-
-
-\---
-
-
-
-\## OpenRouter Model Choice
-
-
-
-Model Used:
-
-
-
-```text
+Model Used : 
 
 meta-llama/llama-3-8b-instruct:free
 
-```
-
-
-
-\### Why This Model?
-
-
-
-\* Free and accessible through OpenRouter.
-
-\* Good instruction-following capabilities.
-
-\* Reliable for query parsing and summary generation.
-
-\* Fast enough for real-time property search interactions.
-
-
-
-\---
-
-
-
-\## Project Architecture
-
-
+## Project Architecture
 
 The application follows a simple frontend-only architecture.
 
-
-
-\### Flow
+### Flow
 
 
 
-1\. User enters a natural language property query.
+1. User enters a natural language property query.
 
-2\. Query is sent to OpenRouter.
+2. Query is sent to OpenRouter.
 
-3\. The LLM extracts structured filters such as:
+3. The LLM extracts structured filters such as:
 
 
 
@@ -154,19 +108,13 @@ The application follows a simple frontend-only architecture.
 
 &#x20;  \* Preferences
 
-4\. Properties are filtered from a mock JSON dataset.
+4. Properties are filtered from a mock JSON dataset.
 
-5\. Matching properties are displayed as cards.
+5. Matching properties are displayed as cards.
 
-6\. When a property is opened, a second OpenRouter request generates a personalized AI summary.
-
-
+6. When a property is opened, a second OpenRouter request generates a personalized AI summary.
 
 \### Folder Structure
-
-
-
-```text
 
 src/
 
